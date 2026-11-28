@@ -1,4 +1,4 @@
-# release.ps1 —— dsh-shot 一键双平台发布（GitHub EasySSHCN/dsh-shot + Gitee easyssh/dsh-shot）
+﻿# release.ps1 —— dsh-shot 一键双平台发布（GitHub EasySSHCN/dsh-shot + Gitee easyssh/dsh-shot）
 # 用法:
 #   .\release.ps1 -Version 0.1.4 [-Note "更新说明"]
 # 流程:
