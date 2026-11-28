@@ -1,0 +1,6 @@
+*.tgz
+INTERNAL-*.md
+COMPAT-*.md
+PUBLISH-*.md
+helper/test-send-hotkey.ps1
+test/
