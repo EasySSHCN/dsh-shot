@@ -1,6 +1,6 @@
 {
   "name": "dsh-shot",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "type": "module",
   "homepage": "https://github.com/EasySSHCN/dsh-shot#readme",
   "description": "Screenshot capture for DSH: region/window/screen capture with a full-screen overlay, feeding the image into the conversation.",
@@ -19,7 +19,7 @@
   "license": "MIT",
   "author": "ZhenAn",
   "engines": {
-    "dsh": ">=0.2.1"
+    "dsh": ">=0.2.1 <0.3"
   },
   "os": [
     "win32"

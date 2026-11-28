@@ -212,6 +212,8 @@ function startHotkeyDaemon(ctx, config) {
   let stopping = false
   let buffer = ''
   let stderrBuf = ''
+  let restarts = 0
+  let restartTimer = null
 
   async function deliverShot(ev) {
     const log = (msg) => {
@@ -255,7 +257,7 @@ function startHotkeyDaemon(ctx, config) {
     switch (ev.event) {
       case 'shot': return void deliverShot(ev)
       case 'error': return void console.error('[dsh-shot daemon]', ev.message || JSON.stringify(ev))
-      case 'ready': return // hotkey registered; nothing to do
+      case 'ready': restarts = 0; return // hotkey registered; nothing to do
       case 'hotkey':
       case 'cancelled': return // informational
       default: return
@@ -292,18 +294,27 @@ function startHotkeyDaemon(ctx, config) {
     child.on('close', (code, sig) => {
       const tail = stderrBuf.trim()
       child = null
-      if (!stopping) {
-        console.error(
-          `[dsh-shot] hotkey daemon exited unexpectedly (code=${code} signal=${sig}); ` +
-          `global hotkey '${hotkey}' is disabled until the plugin is reloaded` +
-          (tail ? `; stderr tail: ${tail.slice(-400)}` : ''),
-        )
-      }
+      if (stopping) return
+      console.error(
+        `[dsh-shot] hotkey daemon exited unexpectedly (code=${code} signal=${sig}); ` +
+        `global hotkey '${hotkey}' is disabled until the plugin is reloaded` +
+        (tail ? `; stderr tail: ${tail.slice(-400)}` : ''),
+      )
+      // Bounded auto-restart with backoff: survives host restarts / races where the
+      // previous (orphaned) daemon still held the hotkey and has since died. "ready"
+      // resets the budget; code=2 (hotkey taken) retries on the same schedule so a
+      // slow-to-die predecessor cannot leave the hotkey permanently dead.
+      if (restarts >= 5) return
+      const delay = Math.min(3000 * 2 ** restarts, 60000)
+      restarts += 1
+      restartTimer = setTimeout(() => { restartTimer = null; if (!stopping && !child) start() }, delay)
+      restartTimer.unref?.()
     })
   }
 
   function dispose() {
     stopping = true
+    if (restartTimer) { clearTimeout(restartTimer); restartTimer = null }
     if (!child) return
     const pid = child.pid
     // kill the tree: the overlay window (DshShot.Run) runs as a grandchild powershell
